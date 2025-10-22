@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Voice of Cisat – Radio Sekolah VOC</title>
+<meta name="description" content="Voice of Cisat - Radio Sekolah. Jadwal penyiar dan Now Playing, admin login lewat judul." />
+<style>
+  /* ====== Root & Reset ====== */
+  :root{
+    --bg-white:#ffffff;
+    --bg-light:#f6f8fa;
+    --text:#222222;
+    --muted:#6b6f76;
+    --accent-red:#e63946;
+    --accent-tosca:#009688;
+    --card-border:rgba(0,0,0,0.06);
+    --radius-sm:8px;
+    --radius-md:12px;
+    --radius-lg:16px;
+    --shadow-sm:0 6px 18px rgba(16,24,40,0.06);
+    --shadow-md:0 10px 30px rgba(16,24,40,0.08);
+    --max-width:1200px;
+    --font-sans: Inter, "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--font-sans);
+    -webkit-font-smoothing:antialiased;
+    background: linear-gradient(180deg,var(--bg-light), #ffffff 60%);
+    color:var(--text);
+    line-height:1.45;
+  }
+  .container{max-width:var(--max-width);margin:0 auto;padding:1rem}
+
+  /* ====== Header (simple text nav) ====== */
+  header.app-header{
+    position:sticky;top:0;z-index:60;
+    backdrop-filter: blur(6px);
+    background: linear-gradient(90deg, rgba(255,255,255,0.95), rgba(255,255,255,0.90));
+    border-bottom:1px solid var(--card-border);
+    box-shadow:var(--shadow-sm);
+  }
+  .header-inner{
+    display:flex;gap:1rem;align-items:center;justify-content:space-between;
+    padding:0.7rem 1rem;max-width:var(--max-width);margin:0 auto;
+  }
+  .brand{display:flex;gap:.75rem;align-items:center;cursor:pointer; user-select:none}
+  .brand img{width:56px;height:56px;border-radius:12px;object-fit:cover;box-shadow:var(--shadow-sm)}
+  .brand-text .title{font-weight:800;color:var(--accent-red);text-decoration:none;font-size:1.05rem;line-height:1}
+  .brand-text .subtitle{font-size:0.78rem;color:var(--muted)}
+  /* nav as plain links (no boxes) */
+  .nav-links{display:flex;gap:1rem;align-items:center}
+  .nav-links a{font-weight:700;color:var(--muted);text-decoration:none;padding:0.2rem 0.4rem;border-radius:6px;transition:all .18s}
+  .nav-links a:hover{color:var(--accent-tosca);transform:translateY(-2px)}
+
+  /* ====== Broadcast Banner & Now-playing small line ====== */
+  .broadcast-banner{
+    text-align:center;font-weight:800;padding:0.7rem 0.5rem;color:#fff;background:linear-gradient(90deg,var(--accent-tosca),#2a9d8f);
+    overflow:hidden;white-space:nowrap;
+  }
+  .broadcast-banner.offline{ background: linear-gradient(90deg,var(--accent-red),#c62828); }
+
+  .broadcast-sub{
+    display:flex;align-items:center;justify-content:center;gap:0.5rem;padding:0.6rem 1rem;background:transparent;color:var(--muted);
+  }
+  .now-playing-line{
+    display:flex;align-items:center;justify-content:center;gap:0.6rem;padding:0.45rem 0.75rem;background:linear-gradient(180deg,#ffffff,#fbfcfd);
+    border-top:1px solid rgba(0,0,0,0.03); border-bottom:1px solid rgba(0,0,0,0.03);
+    font-weight:700;color:var(--text);
+  }
+  .now-playing-line .song{color:var(--accent-red)}
+
+  /* ====== Main layout (two columns) ====== */
+  main.hero{padding:1.25rem 1rem}
+  .hero-inner{display:grid;grid-template-columns:1fr 380px;gap:1.25rem;max-width:var(--max-width);margin:0 auto}
+
+  /* ====== Card ====== */
+  .card{background:var(--bg-white);border-radius:var(--radius-md);padding:1rem;border:1px solid var(--card-border);box-shadow:var(--shadow-md)}
+  .card h2{margin:0 0 0.5rem 0}
+  .small-muted{font-size:0.92rem;color:var(--muted);font-weight:600}
+
+  /* ====== Schedule (left) ====== */
+  .schedule-card h3{margin:0 0 0.5rem 0;color:var(--accent-red);font-size:1.05rem}
+  .schedule-day{margin-bottom:1rem;padding-bottom:0.8rem;border-bottom:1px solid var(--card-border)}
+  .day-header{display:flex;align-items:center;justify-content:space-between;gap:0.6rem;margin-bottom:0.6rem}
+  .day-name{font-weight:900;color:var(--accent-red);min-width:86px}
+  .day-status{padding:0.28rem 0.7rem;border-radius:999px;font-weight:800;font-size:0.82rem}
+  .day-status.today{background: linear-gradient(90deg,var(--accent-tosca),#2a9d8f); color:white}
+  .day-status.regular{background:#f6f7f8;color:var(--muted)}
+  .schedule-sessions{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.6rem}
+  .session-item{display:flex;justify-content:space-between;align-items:center;padding:0.72rem;border-radius:10px;background:linear-gradient(180deg,#ffffff,#fbfcfd);border:1px solid rgba(0,0,0,0.03)}
+  .session-item.active{background:linear-gradient(90deg,var(--accent-tosca),#2a9d8f);color:white;font-weight:800}
+
+  /* ====== Now Playing (right) ====== */
+  .now-playing-cover{width:100%;height:260px;border-radius:12px;background-size:cover;background-position:center;position:relative;overflow:hidden;box-shadow:var(--shadow-md)}
+  .now-playing-cover::after{content:'';position:absolute;bottom:0;left:0;right:0;height:48%;background:linear-gradient(180deg,transparent,rgba(0,0,0,0.6))}
+  .now-playing-info{position:absolute;bottom:1rem;left:1rem;right:1rem;color:white}
+  .track-title{font-size:1.25rem;font-weight:900;margin-bottom:0.35rem;text-shadow:0 2px 6px rgba(0,0,0,0.35)}
+  .track-artist{font-size:0.95rem;opacity:0.95;text-shadow:0 1px 3px rgba(0,0,0,0.3)}
+  .dj-info{display:flex;align-items:center;gap:1rem;padding:0.9rem;background:var(--bg-white);border-radius:10px;margin-top:0.9rem;box-shadow:var(--shadow-sm)}
+  .dj-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid white;box-shadow:var(--shadow-md)}
+  .dj-avatar-placeholder{width:64px;height:64px;border-radius:50%;background:var(--accent-tosca);display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:#fff;font-weight:800;box-shadow:var(--shadow-md)}
+
+  .action-buttons{display:flex;gap:0.6rem;margin-top:0.9rem}
+  .btn{flex:1;padding:0.7rem;border-radius:10px;border:0;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+  .btn-request{background:linear-gradient(90deg,var(--accent-tosca),#2a9d8f);color:white}
+  .btn-feedback{background:transparent;border:2px solid var(--accent-tosca);color:var(--accent-tosca)}
+  .btn-ghost{background:transparent;border:1px solid var(--card-border);color:var(--text)}
+
+  /* ====== Info Panel ====== */
+  .info-panel{background:linear-gradient(135deg,var(--accent-tosca),#00796b);color:white;padding:1rem;border-radius:12px;margin-top:1rem;box-shadow:var(--shadow-md)}
+  .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:0.8rem;margin-top:0.8rem}
+  .stat-item{background:rgba(255,255,255,0.12);padding:0.8rem;border-radius:10px}
+
+  /* ====== Footer ====== */
+  footer.app-footer{padding:1.25rem 0;color:var(--muted);text-align:center;margin-top:1.5rem}
+  footer .footer-inner{max-width:var(--max-width);margin:0 auto;padding:0 1rem}
+
+  /* ====== Modal (login) ====== */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:200}
+  .modal{width:min(880px,96%);background:var(--bg-white);border-radius:12px;padding:1rem;border:1px solid var(--card-border);box-shadow:var(--shadow-md);max-height:92vh;overflow:auto}
+  .modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem}
+  .modal-body{display:grid;grid-template-columns:1fr 320px;gap:0.9rem}
+  .field{display:flex;flex-direction:column;gap:0.4rem}
+  .field input{padding:0.6rem;border-radius:8px;border:1px solid var(--card-border);font-size:0.95rem}
+
+  /* responsive */
+  @media (max-width:980px){
+    .hero-inner{grid-template-columns:1fr}
+    .now-playing-cover{height:200px}
+    .modal-body{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header" role="banner">
+    <div class="header-inner container">
+      <div class="brand" id="brandClickable" tabindex="0" aria-label="Voice of Cisat — klik untuk login admin">
+        <img src="logo.jpg" alt="VOC Logo" onerror="this.src='https://via.placeholder.com/80/009688/ffffff?text=VOC'"/>
+        <div class="brand-text">
+          <div class="title" id="siteTitle">Voice of Cisat</div>
+          <div class="subtitle">Radio Sekolah — VOC</div>
+        </div>
+      </div>
+
+      <!-- simple text nav (no boxes) -->
+      <nav class="nav-links" role="navigation" aria-label="Main menu">
+        <a href="index.html">Beranda</a>
+        <a href="request.html">Request</a>
+        <a href="feedback.html">Feedback</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Broadcast Banner -->
+  <div id="broadcastBanner" class="broadcast-banner" role="status" aria-live="polite">
+    <div id="broadcastText">🔴 SIARAN SEDANG BERLANGSUNG — Voice of Cisat ON AIR</div>
+  </div>
+
+  <!-- Now playing one-line (new requested feature) -->
+  <div class="now-playing-line" id="nowPlayingLine" aria-live="polite">
+    <span>🎶 Sekarang diputar:</span>
+    <span class="song" id="nowPlayingSnippet">Belum ada lagu — Belum ada penyiar</span>
+  </div>
+
+  <!-- Main content -->
+  <main class="hero" role="main">
+    <div class="hero-inner container">
+
+      <!-- LEFT: Jadwal -->
+      <div>
+        <div class="card schedule-card" aria-label="Jadwal Penyiar Mingguan">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h3>📅 Jadwal Penyiar Mingguan</h3>
+            <div class="small-muted">Senin - Jumat</div>
+          </div>
+          <div id="weeklySchedule" style="margin-top:0.8rem"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Now Playing -->
+      <aside>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <h2 style="margin:0">🎵 Now Playing</h2>
+            <div id="statusBadge" class="small-muted">OFFLINE</div>
+          </div>
+
+          <div id="nowPlayingCover" class="now-playing-cover" style="background-image:url('https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&auto=format&fit=crop')"></div>
+
+          <div class="now-playing-info" style="display:none">
+            <div class="track-title" id="trackTitle">Belum ada lagu</div>
+            <div class="track-artist" id="trackArtist">Belum ada penyiar</div>
+          </div>
+
+          <div class="dj-info" role="region" aria-label="Informasi penyiar">
+            <div id="djAvatarContainer"><div class="dj-avatar-placeholder">DJ</div></div>
+            <div>
+              <div style="font-weight:900" id="djName">Nama Penyiar</div>
+              <div class="small-muted" id="djSession">Sesi: -- — Mulai: --:--</div>
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <a href="request.html" class="btn btn-request" role="button">🎤 Request Lagu</a>
+            <a href="feedback.html" class="btn btn-feedback" role="button">💬 Feedback</a>
+          </div>
+
+          <div class="info-panel" style="margin-top:1rem">
+            <div style="font-weight:900">📻 Tentang Voice of Cisat</div>
+            <div class="small-muted" style="margin-top:0.6rem">Radio sekolah yang mengudara setiap hari Senin-Jumat pukul 08:00-15:00 WIB. Gunakan link di header untuk login admin.</div>
+            <div class="stats-grid" style="margin-top:0.8rem">
+              <div class="stat-item"><div style="font-weight:900;font-size:1.4rem">5</div><div class="small-muted">Hari Siaran</div></div>
+              <div class="stat-item"><div style="font-weight:900;font-size:1.4rem">7</div><div class="small-muted">Jam Siaran</div></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="app-footer">
+    <div class="footer-inner container">
+      <div style="font-weight:900">Voice of Cisat – VOC</div>
+      <div class="small-muted" style="margin-top:6px">Dibuat sebagai proyek sekolah — demo interaktif</div>
+      <div style="margin-top:8px;color:var(--muted)">© 2025 Voice of Cisat</div>
+    </div>
+  </footer>
+
+  <!-- ====== Admin Login Modal ====== -->
+  <div id="loginBackdrop" class="modal-backdrop" role="dialog" aria-hidden="true" aria-labelledby="loginTitle">
+    <div class="modal" role="document" aria-modal="true">
+      <div class="modal-header">
+        <div style="font-weight:900" id="loginTitle">Login Admin — Voice of Cisat</div>
+        <div><button class="btn-ghost" onclick="closeLoginModal()">Tutup ✕</button></div>
+      </div>
+
+      <div class="modal-body">
+        <div>
+          <div style="font-weight:900;margin-bottom:6px">Masuk sebagai Admin</div>
+          <div class="small-muted" style="margin-bottom:0.8rem">Masukkan username & password admin. Password default: <strong>adminvoc</strong></div>
+
+          <div class="field">
+            <label for="login_username">Username</label>
+            <input id="login_username" placeholder="admin" autocomplete="username" />
+          </div>
+
+          <div class="field">
+            <label for="login_password">Password</label>
+            <input id="login_password" type="password" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+
+          <div style="display:flex;gap:0.6rem;align-items:center;margin-top:0.6rem">
+            <button class="btn btn-request" onclick="submitLogin()">Masuk</button>
+            <button class="btn btn-ghost" onclick="fillDemoCreds()">Isi Demo</button>
+            <button class="btn btn-ghost" onclick="closeLoginModal()">Batal</button>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-weight:900;margin-bottom:6px">Info</div>
+          <div class="card" style="padding:0.8rem">
+            <div style="font-weight:800">Data disimpan di browser</div>
+            <div class="small-muted" style="margin-top:6px">
+              Now Playing & Jadwal tersimpan di <code>localStorage</code> (key: <code>voc_now_v1</code>, <code>voc_schedule_v1</code>, <code>voc_feedback_v1</code>).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:right;margin-top:0.6rem" class="small-muted">Tip: jangan bagikan password admin ke orang lain.</div>
+    </div>
+  </div>
+
+<script>
+/* ========== Defaults & storage helpers ========== */
+const DEFAULT_NOW = {
+  title: "Sampel Lagu — VOC",
+  artist: "DJ Sekolah",
+  cover: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&auto=format&fit=crop",
+  dj: "DJ Sekolah",
+  djImage: "",
+  startTime: "",
+  since: Date.now(),
+  mode: "onair",
+  session: "Pagi Ceria"
+};
+const DEFAULT_SCHEDULE = {
+  senin:[{time:"08:00-10:00",dj:"DJ Morning",session:"Pagi"}],
+  selasa:[{time:"08:00-10:00",dj:"DJ Morning",session:"Pagi"}],
+  rabu:[{time:"08:00-10:00",dj:"DJ Morning",session:"Pagi"}],
+  kamis:[{time:"08:00-10:00",dj:"DJ Morning",session:"Pagi"}],
+  jumat:[{time:"08:00-10:00",dj:"DJ Morning",session:"Pagi"}]
+};
+
+function loadNow(){ try{ const s=localStorage.getItem('voc_now_v1'); return s?JSON.parse(s):null; }catch(e){return null;} }
+function saveNow(obj){ localStorage.setItem('voc_now_v1', JSON.stringify(obj)); }
+function loadSchedule(){ try{ const s=localStorage.getItem('voc_schedule_v1'); return s?JSON.parse(s):null; }catch(e){return null;} }
+function saveScheduleObj(obj){ localStorage.setItem('voc_schedule_v1', JSON.stringify(obj)); }
+function loadFeedback(){ try{ const s=localStorage.getItem('voc_feedback_v1'); return s?JSON.parse(s):[]; }catch(e){return [];} }
+
+/* ========== Render functions ========== */
+function updateBroadcastStatus(){
+  const banner=document.getElementById('broadcastBanner');
+  const text=document.getElementById('broadcastText');
+  const badge=document.getElementById('statusBadge');
+  const now=new Date(); const h=now.getHours(); const d=now.getDay();
+  const isWeekday = d>=1 && d<=5; const isBroadcast = isWeekday && h>=8 && h<15;
+  if(isBroadcast){
+    banner.classList.remove('offline');
+    text.textContent='🔴 SIARAN SEDANG BERLANGSUNG — Voice of Cisat ON AIR';
+    badge.textContent='LIVE'; badge.className='small-muted';
+    badge.style.color='var(--accent-tosca)';
+  } else {
+    banner.classList.add('offline');
+    text.textContent='⚪ SIARAN OFF AIR — Kembali hari kerja pukul 08:00-15:00 WIB';
+    badge.textContent='OFFLINE'; badge.className='small-muted';
+    badge.style.color='var(--muted)';
+  }
+}
+
+function renderNowPlaying(){
+  const now = loadNow() || DEFAULT_NOW;
+  const titleEl = document.getElementById('trackTitle');
+  const artistEl = document.getElementById('trackArtist');
+  const coverEl = document.getElementById('nowPlayingCover');
+  const djNameEl = document.getElementById('djName');
+  const djSessionEl = document.getElementById('djSession');
+  const djAvatarContainer = document.getElementById('djAvatarContainer');
+  const nowPlayingLine = document.getElementById('nowPlayingSnippet');
+
+  // UI text
+  const title = now.title || DEFAULT_NOW.title;
+  const artist = now.artist || now.dj || DEFAULT_NOW.artist;
+  titleEl && (titleEl.textContent = title);
+  artistEl && (artistEl.textContent = artist);
+
+  // cover
+  if(now.cover){
+    coverEl.style.backgroundImage = `url('${now.cover}')`;
+  } else {
+    coverEl.style.backgroundImage = `url('${DEFAULT_NOW.cover}')`;
+  }
+
+  // DJ info
+  djNameEl.textContent = now.dj || DEFAULT_NOW.dj;
+  djSessionEl.textContent = `Sesi: ${now.session||DEFAULT_NOW.session} — Mulai: ${now.startTime||'--:--'}`;
+
+  if(now.djImage){
+    djAvatarContainer.innerHTML = `<img src="${now.djImage}" class="dj-avatar" alt="DJ Avatar">`;
+  } else {
+    djAvatarContainer.innerHTML = `<div class="dj-avatar-placeholder">${(now.dj||'DJ').substring(0,2).toUpperCase()}</div>`;
+  }
+
+  // now-playing one-line snippet
+  nowPlayingLine.textContent = `${title} — ${artist}`;
+}
+
+function renderWeeklySchedule(){
+  const container = document.getElementById('weeklySchedule');
+  const schedule = loadSchedule() || DEFAULT_SCHEDULE;
+  const days = ['senin','selasa','rabu','kamis','jumat'];
+  const dayNames = ['Senin','Selasa','Rabu','Kamis','Jumat'];
+  const today = new Date().getDay();
+  const curHour = new Date().getHours();
+  container.innerHTML = '';
+
+  days.forEach((dayKey,i)=>{
+    const dayDiv = document.createElement('div'); dayDiv.className='schedule-day';
+    const header = document.createElement('div'); header.className='day-header';
+    const name = document.createElement('div'); name.className='day-name'; name.textContent = dayNames[i];
+    const badge = document.createElement('div'); badge.className = 'day-status ' + (today === i+1 ? 'today' : 'regular');
+    badge.textContent = today === i+1 ? 'Hari Ini' : 'Regular';
+    header.appendChild(name); header.appendChild(badge);
+    dayDiv.appendChild(header);
+
+    const sessionsDiv = document.createElement('div'); sessionsDiv.className='schedule-sessions';
+    (schedule[dayKey]||[]).forEach(session=>{
+      const item = document.createElement('div'); item.className='session-item';
+      // active check (simple)
+      if(today === i+1){
+        try{
+          const [st,et] = session.time.split('-');
+          const [sh,sm] = st.split(':').map(Number);
+          const [eh,em] = (et||((sh+2)+':00')).split(':').map(Number);
+          const startTotal = sh*60 + (sm||0); const endTotal = eh*60 + (em||0);
+          const nowTotal = new Date().getHours()*60 + new Date().getMinutes();
+          if(nowTotal>=startTotal && nowTotal<endTotal) item.classList.add('active');
+        }catch(e){}
+      }
+      item.innerHTML = `<div><div class="session-time">${session.time}</div><div class="session-dj">${session.dj}</div></div><div class="session-session">${session.session||'Sesi'}</div>`;
+      sessionsDiv.appendChild(item);
+    });
+
+    dayDiv.appendChild(sessionsDiv);
+    container.appendChild(dayDiv);
+  });
+}
+
+/* ========== Init defaults ========== */
+function ensureDefaults(){
+  if(!localStorage.getItem('voc_schedule_v1')) localStorage.setItem('voc_schedule_v1', JSON.stringify(DEFAULT_SCHEDULE));
+  // keep now optional (admin sets), do not override if exists
+}
+
+/* ========== Admin login modal logic ========== */
+function openLoginModal(){ document.getElementById('loginBackdrop').style.display='flex'; document.getElementById('loginBackdrop').setAttribute('aria-hidden','false'); document.getElementById('login_username').focus(); }
+function closeLoginModal(){ document.getElementById('loginBackdrop').style.display='none'; document.getElementById('loginBackdrop').setAttribute('aria-hidden','true'); }
+
+function fillDemoCreds(){ document.getElementById('login_username').value='admin'; document.getElementById('login_password').value='adminvoc'; }
+
+function submitLogin(){
+  const user = (document.getElementById('login_username').value||'').trim();
+  const pass = (document.getElementById('login_password').value||'').trim();
+  const DEFAULT_USER = 'admin';
+  const DEFAULT_PASS = 'adminvoc';
+  if(!user || !pass){ alert('Isi username & password.'); return; }
+  if(user === DEFAULT_USER && pass === DEFAULT_PASS){
+    // remember (optional)
+    // redirect to dashboard
+    alert('Login berhasil — mengarahkan ke dashboard...');
+    closeLoginModal();
+    // small timeout to show message
+    setTimeout(()=>{ window.location.href = 'dashboard.html'; }, 300);
+  } else {
+    alert('Login gagal — username atau password salah.');
+  }
+}
+
+/* ========== Boot ========== */
+document.addEventListener('DOMContentLoaded', ()=>{
+  ensureDefaults();
+  updateBroadcastStatus();
+  renderNowPlaying();
+  renderWeeklySchedule();
+
+  // update loops
+  setInterval(updateBroadcastStatus, 30000);
+  setInterval(renderWeeklySchedule, 5000);
+  setInterval(renderNowPlaying, 5000);
+
+  // interactions
+  const brand = document.getElementById('brandClickable');
+  brand.addEventListener('click', openLoginModal);
+  brand.addEventListener('keypress', (e)=>{ if(e.key==='Enter'||e.key===' ') openLoginModal(); });
+
+  // close on backdrop click
+  document.addEventListener('click', function(e){
+    const lb = document.getElementById('loginBackdrop');
+    if(lb.style.display === 'flex' && e.target === lb) closeLoginModal();
+  });
+
+  // keyboard escape close
+  document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeLoginModal(); });
+});
+</script>
+</body>
+</html>
